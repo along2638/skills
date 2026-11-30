@@ -38,6 +38,7 @@ skills/
         ├── state-and-data.md               # Pinia、请求层、错误处理、三态、表单
         ├── api-contract.md                 # 接口契约承接侧：路径、分页、错误码、幂等
         ├── ui-and-styles.md                # 样式分层、设计令牌、组件库定制、可访问性
+        ├── ui-design.md                    # 视觉方向、设计上下文、24 命令、反 AI 味评审
         ├── quality-tooling.md              # ESLint/Prettier/Stylelint、husky、CI
         ├── testing.md                      # 单元测试、组件测试、MSW、Playwright
         ├── performance.md                  # 首屏、分包、长列表、渲染优化、监控

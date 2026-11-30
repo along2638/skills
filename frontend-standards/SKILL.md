@@ -1,6 +1,6 @@
 ---
 name: frontend-standards
-description: 前端开发规范（Vue 3 + TypeScript + Vite + Pinia + Element Plus）。用于新建或改造前端项目的目录结构与分层、依赖与构建配置、Vue 组件与 Composition API 写法、TypeScript 类型设计、Pinia 状态与请求层、样式与组件库定制、路由与权限、代码质量工具链、测试、性能与安全；也用于按规范审查前端代码、排查不符合项或回答团队规范问题。
+description: 前端开发规范（Vue 3 + TypeScript + Vite + Pinia + Element Plus）。用于新建或改造前端项目的目录结构与分层、依赖与构建配置、Vue 组件与 Composition API 写法、TypeScript 类型设计、Pinia 状态与请求层、样式与组件库定制、UI 设计方向与反 AI 味评审、路由与权限、代码质量工具链、测试、性能与安全；也用于按规范审查前端代码、排查不符合项或回答团队规范问题。
 ---
 
 # 前端开发规范
@@ -12,6 +12,7 @@ description: 前端开发规范（Vue 3 + TypeScript + Vite + Pinia + Element Pl
 - 若项目是 **React / 小程序 / uni-app**：本规范不适用，只可参考分层与工程化部分。
 - 若项目是 **Nuxt**：目录约定换成 Nuxt 约定（`pages/`、`server/`、`composables/` 自动导入），`onMounted` 相关规则需按 SSR 语义调整。
 - 生成代码必须能通过 `tsc --noEmit` 与 ESLint；不确定项目版本时先读 `package.json`。
+- 涉及界面新增或改版时，除样式机制（`references/ui-and-styles.md`）外还必须读 `references/ui-design.md`：先定视觉方向与设计上下文，再写样式代码。
 - 接口契约与 `java-backend-standards` 技能严格对齐，承接侧规则见 `references/api-contract.md`。两份规范冲突时以后端实现与契约对齐表为准，并同步修正另一方。
 - 联调前必须核对 `references/api-contract.md` 第 12 节清单：路径、响应包、分页字段、ID/金额/时间格式、错误码、幂等头。任一项不一致都会产生"接口有数据但页面空白"这类不报错的静默故障。
 
@@ -65,16 +66,18 @@ src
 
 1. 阅读 `references/architecture.md`、`references/tech-stack.md`、`references/quality-tooling.md`。
 2. 按顺序输出：目录树 → `package.json` → `vite.config.ts` → `tsconfig.json` → ESLint/Prettier/Stylelint 配置 → 请求层 → 路由与布局 → 一个示例页面。
-3. 所有文件给完整内容，不给省略号、不写 `TODO`；import 必须齐全，依赖版本与基线一致。
+3. 建立设计上下文：按 `references/ui-design.md` 第 2 节产出 `docs/design/PRODUCT.md` 与 `docs/design/DESIGN.md`，再落 `src/styles/variables.scss` 与 `element-override.scss` 的令牌映射。没有设计上下文就先写页面，结果一定是通用模板脸。
+4. 所有文件给完整内容，不给省略号、不写 `TODO`；import 必须齐全，依赖版本与基线一致。
 
 ### 新增一个页面 / 功能（垂直切片）
 
 1. 阅读 `references/architecture.md`、`references/vue-coding.md`、`references/state-and-data.md`。
 2. 对接口前先读 `references/api-contract.md`，按第 12 节清单确认路径、响应包、分页字段与类型；契约没确认就写代码，返工成本最高。
-3. 实现顺序：类型定义 → 接口函数 → store（需要时）→ 子组件 → 页面 → 路由注册 → 单元测试。
-3. 同步补齐：三态（loading / error / empty）、表单校验、按钮权限、错误兜底、骨架屏或空态文案。
-4. 输出后逐条对照 `references/review-checklist.md` 自检。
-5. 需要端到端参照时，直接看 `references/example-feature.md` 的订单列表页切片。
+3. 界面先定方向：读 `references/ui-design.md`，写清这一屏的唯一目标、信息优先级与取舍（复杂页面写 brief），再动手写模板。
+4. 实现顺序：类型定义 → 接口函数 → store（需要时）→ 子组件 → 页面 → 路由注册 → 单元测试。
+5. 同步补齐：三态（loading / error / empty）、表单校验、按钮权限、错误兜底、骨架屏或空态文案。
+6. 输出后逐条对照 `references/review-checklist.md` 自检；涉及界面的另过 `references/ui-design.md` 第 11 节设计质量清单。
+7. 需要端到端参照时，直接看 `references/example-feature.md` 的订单列表页切片。
 
 ### 代码审查
 
@@ -134,19 +137,27 @@ src
 25. 提交类操作必须防重复：请求中禁用按钮 + 状态标记，不能只靠用户不连点。
 26. 表单前端校验规则必须与后端一致（必填、长度、格式、范围），并在提交前统一触发。
 
+**设计质量（UI）**
+
+27. 每个界面必须有**唯一视觉重心**：主按钮指向该屏的唯一目标，一屏不允许出现两个同等强度的主按钮。写不清"这一屏让用户做什么"，就不进入编码。
+28. 禁止模板化的默认痕迹：全站单一默认字体且无层级差异、紫到蓝渐变、卡片套卡片、彩色背景上的低对比文本、每个标题上方一块装饰性圆角图标块。
+29. 状态必须完整：加载 / 空 / 错误 / 无权限 / 超长文本五种都要成立；空态必须给出下一步动作，禁止只显示"暂无数据"。
+30. 层级靠字号阶、字重、间距与对比建立；一屏强调色不超过 3 个，不用大段彩色背景充当分区。
+31. 可点击元素必须有 hover / focus / active 三态；禁止 `outline: none` 而不提供替代焦点样式；动效必须由操作触发且有因果、时长 ≤ 300ms，并尊重 `prefers-reduced-motion`。
+
 **质量、测试、性能与安全**
 
-27. 提交前必须通过 `pnpm lint`、`pnpm typecheck`（`vue-tsc --noEmit`）、单测；Vite 构建不做类型检查，不能靠 `build` 通过判定类型正确。
-28. 新增 composable、store action、工具函数必须有单元测试；主流程（登录、下单）必须有 E2E。
-29. 路由必须懒加载；单 chunk > 500KB 必须拆分；列表超过 200 条必须虚拟滚动。
-30. token 与密钥不进源码；生产构建禁用 `console.log`；`target="_blank"` 必须带 `rel="noopener noreferrer"`。
+32. 提交前必须通过 `pnpm lint`、`pnpm typecheck`（`vue-tsc --noEmit`）、单测；Vite 构建不做类型检查，不能靠 `build` 通过判定类型正确。
+33. 新增 composable、store action、工具函数必须有单元测试；主流程（登录、下单）必须有 E2E。
+34. 路由必须懒加载；单 chunk > 500KB 必须拆分；列表超过 200 条必须虚拟滚动。
+35. token 与密钥不进源码；生产构建禁用 `console.log`；`target="_blank"` 必须带 `rel="noopener noreferrer"`。
 
 **接口契约（与后端规范对齐）**
 
-31. 接口路径形如 `/api/v1/{复数资源}`，`baseURL` 只在 `request.ts` 配置一次；禁止 `/order/list` 这类动词式路径，动作用子路径（`/orders/{id}/cancel`）。
-32. 响应包固定 `code` / `message` / `data` / `traceId`；业务判断只认 `code === 0`，禁止匹配 `message` 文案；分页响应取 `records`（不是 `list`），字段为 `records` / `total` / `pageNum` / `pageSize` / `pages`。
-33. ID 与金额一律按字符串处理，金额不在前端做运算；时间统一 `yyyy-MM-dd HH:mm:ss`（东八区）并显式指定解析格式；枚举为后端 code 字符串，未知值必须有兜底展示。
-34. 创建/支付/退款类请求必须带 `Idempotency-Key`；下载用 `responseType: 'blob'` 并识别 JSON 错误响应；401 / 403 / 429 / 409 分别处理，不统一按"网络异常"提示。
+36. 接口路径形如 `/api/v1/{复数资源}`，`baseURL` 只在 `request.ts` 配置一次；禁止 `/order/list` 这类动词式路径，动作用子路径（`/orders/{id}/cancel`）。
+37. 响应包固定 `code` / `message` / `data` / `traceId`；业务判断只认 `code === 0`，禁止匹配 `message` 文案；分页响应取 `records`（不是 `list`），字段为 `records` / `total` / `pageNum` / `pageSize` / `pages`。
+38. ID 与金额一律按字符串处理，金额不在前端做运算；时间统一 `yyyy-MM-dd HH:mm:ss`（东八区）并显式指定解析格式；枚举为后端 code 字符串，未知值必须有兜底展示。
+39. 创建/支付/退款类请求必须带 `Idempotency-Key`；下载用 `responseType: 'blob'` 并识别 JSON 错误响应；401 / 403 / 429 / 409 分别处理，不统一按"网络异常"提示。
 
 ## 组件与 store 约定（强制）
 
@@ -178,6 +189,14 @@ src
 | 环境变量 | `VITE_API_BASE_URL` 等非敏感配置，密钥一律走服务端代理 |
 | 组件库定制 | 覆盖 CSS 变量（`--el-color-primary`），不改 node_modules 源码 |
 | 图标 | 统一一套图标库（Element Plus 图标或 `unplugin-icons`） |
+| 界面方向 | 先落 `docs/design/PRODUCT.md` + `DESIGN.md`，再写模板与样式 |
+| 设计评审 | `critique` 打分排 P0–P3 → 修阻断项 → `polish` / `harden` 收尾 |
+| 设计太平淡 | 单维度调：`bolder` / `typeset` / `layout` 只动一个，不同时改色彩与排版 |
+| 卡片滥用 | 优先用间距与分隔线分组；卡片只用于可整体操作的信息块 |
+| 色彩空间 | 有 VI 固定色 → 十六进制令牌并注明不参与推导；无约束 → OKLCH 推导明度阶 |
+| 间距取值 | 8px 网格：4 / 8 / 12 / 16 / 24 / 32 / 48，禁止 5 / 7 / 10 / 15 |
+| 中文正文 | 行宽 ≤ 40 汉字，字重 ≥ 400，数字用 `tabular-nums` 对齐 |
+| 焦点可见 | 禁止 `outline: none` 无替代，`:focus-visible` 必须有可见焦点环 |
 | 打包 | 路由懒加载 + `manualChunks` 拆 vendor；`dist` 不入库 |
 | 接口 baseURL | `VITE_API_BASE_URL=/api/v1`，接口文件只写资源路径 |
 | 分页字段 | 响应 `data.records` / `total` / `pageNum` / `pageSize` / `pages` |
@@ -208,6 +227,7 @@ src
 | `references/state-and-data.md` | Pinia、请求层封装、错误处理、三态、缓存与表单 |
 | `references/api-contract.md` | 接口路径、响应包、分页字段、错误码、幂等、下载、联调清单 |
 | `references/ui-and-styles.md` | 样式分层、设计令牌、组件库定制、响应式、可访问性、国际化 |
+| `references/ui-design.md` | 视觉方向、设计上下文（PRODUCT/DESIGN/brief）、24 个设计命令、反 AI 味检查、critique/audit 评审 |
 | `references/quality-tooling.md` | ESLint/Prettier/Stylelint、husky、commit 规范、CI |
 | `references/testing.md` | 单元测试、组件测试、接口 Mock、E2E、覆盖率 |
 | `references/performance.md` | 首屏、分包、长列表、渲染优化、监控指标 |
