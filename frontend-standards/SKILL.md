@@ -234,3 +234,4 @@ src
 | `references/security.md` | XSS、token 存储、权限边界、依赖安全、上传与重定向 |
 | `references/review-checklist.md` | 提交前自检与代码评审 |
 | `references/example-feature.md` | 需要完整可照抄的订单列表页垂直切片 |
+| `examples/ui-workbench.html` | 单文件工单工作台演示页，看视觉规范的真实落地形态 |

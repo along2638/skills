@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<!--
+  参考示例：高密度客服工单工作台（单文件，无依赖，双击即开）
+  用途：演示 ui-design.md 与 ui-and-styles.md 的落地形态，供对照与照抄结构，不是业务模板。
+  可试：j / k 切换工单、Ctrl+Enter 发送、/ 聚焦搜索、右上切换暗色与四种状态。
+  接入真实项目时：删除右上角 .demo 那组状态开关及其监听，改为真实接口数据。
+-->
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>工单工作台 · 客服</title>
+<style>
+/* ============ 设计令牌（对应 DESIGN.md） ============ */
+:root {
+  --color-brand:        oklch(0.55 0.17 256);
+  --color-brand-hover:  oklch(0.48 0.17 256);
+  --color-brand-weak:   oklch(0.955 0.025 256);
+  --color-danger:       oklch(0.55 0.19 27);
+  --color-danger-weak:  oklch(0.96 0.025 27);
+  --color-warn:         oklch(0.58 0.13 70);
+  --color-warn-weak:    oklch(0.97 0.03 80);
+  --color-ok:           oklch(0.52 0.11 155);
+
+  --surface:            oklch(0.995 0.001 250);
+  --surface-raised:     oklch(1 0 0);
+  --surface-sunken:     oklch(0.962 0.004 250);
+  --border:             oklch(0.895 0.006 250);
+  --border-strong:      oklch(0.82 0.008 250);
+
+  --text:               oklch(0.26 0.012 250);
+  --text-muted:         oklch(0.485 0.010 250);
+  --text-faint:         oklch(0.60 0.008 250);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --shadow-sm: 0 1px 2px oklch(0.2 0.02 250 / 0.06);
+  --shadow-lg: 0 8px 24px oklch(0.2 0.02 250 / 0.10);
+
+  --row-h: 64px;
+  --ease: cubic-bezier(0.2, 0, 0.1, 1);
+}
+
+[data-theme="dark"] {
+  --color-brand:        oklch(0.72 0.14 256);
+  --color-brand-hover:  oklch(0.78 0.13 256);
+  --color-brand-weak:   oklch(0.32 0.06 256);
+  --color-danger:       oklch(0.70 0.16 25);
+  --color-danger-weak:  oklch(0.30 0.06 25);
+  --color-warn:         oklch(0.78 0.12 80);
+  --color-warn-weak:    oklch(0.30 0.05 80);
+  --color-ok:           oklch(0.72 0.11 155);
+
+  --surface:            oklch(0.185 0.010 255);
+  --surface-raised:     oklch(0.228 0.011 255);
+  --surface-sunken:     oklch(0.155 0.009 255);
+  --border:             oklch(0.315 0.012 255);
+  --border-strong:      oklch(0.40 0.014 255);
+
+  --text:               oklch(0.945 0.004 250);
+  --text-muted:         oklch(0.735 0.008 250);
+  --text-faint:         oklch(0.60 0.008 250);
+
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.45);
+  --shadow-lg: 0 8px 24px oklch(0 0 0 / 0.55);
+}
+
+/* ============ 基础 ============ */
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  /* 100vh 在移动端地址栏收缩时会跳动，dvh 才是可视高度 */
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+button { font: inherit; color: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.num { font-variant-numeric: tabular-nums; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============ 顶栏 ============ */
+.topbar {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-4);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brand .mark {
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  background: var(--color-brand);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.brand .sub {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-faint);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--border);
+  margin-left: var(--space-2);
+}
+
+.search {
+  flex: 1;
+  max-width: 420px;
+  position: relative;
+}
+
+.search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-3) 0 30px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 13px;
+  transition: border-color 120ms var(--ease), background 120ms var(--ease);
+}
+
+.search input::placeholder { color: var(--text-faint); }
+
+.search input:hover { border-color: var(--border-strong); }
+
+.search input:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 3px var(--color-brand-weak);
+}
+
+.search .hint {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.spacer { flex: 1; }
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.toolbar button {
+  height: 26px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.toolbar button:hover { background: var(--surface-raised); color: var(--text); }
+
+.toolbar button[aria-pressed="true"] {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+}
+
+.avatar {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--color-brand-weak);
+  color: var(--color-brand);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.me .name { font-size: 13px; }
+
+/* ============ 三栏 ============ */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr) 280px;
+}
+
+.column {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+}
+
+.column:last-child { border-right: 0; }
+
+.col-head {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.col-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.col-count {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ============ 队列 ============ */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 120ms var(--ease), color 120ms var(--ease);
+}
+
+.tabs button:hover { background: var(--surface-sunken); color: var(--text); }
+
+.tabs button[aria-selected="true"] {
+  background: var(--color-brand-weak);
+  color: var(--color-brand);
+  font-weight: 500;
+}
+
+.queue { list-style: none; margin: 0; padding: 0; }
+
+.ticket-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  width: 100%;
+  padding: 10px var(--space-4) 10px 13px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 100ms var(--ease);
+}
+
+.ticket-row:hover { background: var(--surface-sunken); }
+
+.ticket-row[aria-current="true"] {
+  background: var(--surface-raised);
+  border-left-color: var(--color-brand);
+}
+
+.ticket-row[aria-current="true"] .row-subject { color: var(--text); font-weight: 500; }
+
+.row-subject {
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-time {
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.row-meta .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.tag-p0 { background: var(--color-danger-weak); color: var(--color-danger); }
+.tag-p1 { background: var(--color-warn-weak); color: var(--color-warn); }
+.tag-p2 { background: var(--surface-sunken); color: var(--text-muted); }
+.tag-live { background: var(--color-brand-weak); color: var(--color-brand); }
+
+.unread {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============ 详情 ============ */
+.ticket-head {
+  flex: none;
+  padding: var(--space-4) var(--space-6) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+
+.ticket-head h1 {
+  margin: 0 0 var(--space-2);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.meta-line .sep { color: var(--border-strong); }
+
+.sla {
+  color: var(--color-danger);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-body { padding: var(--space-6); }
+
+.block + .block { margin-top: var(--space-6); }
+
+.block-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.block-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* 客户原话：不加容器，用左侧竖线与字号差异建立权重 */
+.quote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong);
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--text);
+  max-width: 40em;
+}
+
+.quote .stamp {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: 13px;
+  max-width: 40em;
+}
+
+.facts dt { color: var(--text-muted); }
+.facts dd { margin: 0; }
+
+.timeline { list-style: none; margin: 0; padding: 0; }
+
+.timeline li {
+  position: relative;
+  padding: 0 0 var(--space-3) var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.timeline li:last-child { border-left-color: transparent; padding-bottom: 0; }
+
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: 7px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.timeline li.is-now::before { background: var(--color-brand); }
+
+.tl-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-head b { color: var(--text-muted); font-weight: 500; }
+
+.tl-text {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text);
+  max-width: 40em;
+}
+
+/* ============ 回复区：本页唯一视觉重心 ============ */
+.composer {
+  flex: none;
+  padding: var(--space-3) var(--space-6) var(--space-4);
+  background: var(--surface-raised);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -1px 0 var(--border), 0 -8px 24px oklch(0.2 0.02 250 / 0.05);
+}
+
+.quick {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  scrollbar-width: none;
+}
+
+.quick::-webkit-scrollbar { display: none; }
+
+.quick button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease), color 120ms var(--ease), background 120ms var(--ease);
+}
+
+.quick button:hover {
+  border-color: var(--color-brand);
+  color: var(--color-brand);
+  background: var(--color-brand-weak);
+}
+
+.composer-box {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+
+.composer-box:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px var(--color-brand-weak);
+}
+
+.composer-box textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  max-height: 200px;
+  padding: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 1.65;
+  resize: none;
+  outline: none;
+}
+
+.composer-box textarea::placeholder { color: var(--text-faint); }
+
+.composer-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.kbd {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.foot-hint { font-size: 12px; color: var(--text-faint); }
+
+.btn {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 120ms var(--ease), border-color 120ms var(--ease);
+}
+
+.btn:hover { background: var(--surface-sunken); border-color: var(--border-strong); }
+
+.btn-primary {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 500;
+}
+
+.btn-primary:hover { background: var(--color-brand-hover); border-color: var(--color-brand-hover); }
+
+.btn-primary[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 暗色下品牌色变亮，白字对比不足，改用深色字 */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .unread {
+  color: oklch(0.18 0.012 255);
+}
+
+.btn-ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
+
+.btn-ghost:hover { background: var(--surface-sunken); color: var(--text); }
+
+/* ============ 右栏 ============ */
+.panel { padding: var(--space-4); }
+
+.panel + .panel { border-top: 1px solid var(--border); }
+
+.field {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--space-2);
+  font-size: 13px;
+  padding: 5px 0;
+}
+
+.field dt { color: var(--text-muted); }
+.field dd { margin: 0; overflow-wrap: anywhere; }
+
+.link-list { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+
+.link-list li + li { margin-top: var(--space-2); }
+
+.link-list a {
+  color: var(--color-brand);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-list a:hover { text-decoration: underline; }
+
+.link-list .when {
+  display: block;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+details.fold > summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-muted);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+}
+
+details.fold > summary::-webkit-details-marker { display: none; }
+
+details.fold > summary::before {
+  content: "›";
+  display: inline-block;
+  transition: transform 140ms var(--ease);
+  font-size: 14px;
+  color: var(--text-faint);
+}
+
+details.fold[open] > summary::before { transform: rotate(90deg); }
+
+details.fold .fold-body { padding-top: var(--space-1); }
+
+/* ============ 状态：骨架 / 空 / 错 ============ */
+.skeleton-row {
+  display: grid;
+  gap: 6px;
+  padding: 12px var(--space-4) 12px 13px;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+}
+
+.sk {
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--surface-sunken) 25%, var(--border) 37%, var(--surface-sunken) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+.sk.w70 { width: 70%; }
+.sk.w45 { width: 45%; }
+.sk.w90 { width: 90%; }
+
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+.state {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+  gap: var(--space-2);
+}
+
+.state .icon {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.state h3 { margin: 0; font-size: 14px; font-weight: 600; }
+
+.state p { margin: 0; font-size: 13px; color: var(--text-muted); max-width: 30em; }
+
+/* 详情区的空/加载/错误态要占住视口，否则内容贴在顶部显得没加载完 */
+#detail > .state { min-height: 55vh; }
+#detail > .state .state-actions { margin-top: var(--space-2); }
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-4) var(--space-6) 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-weak);
+  font-size: 13px;
+}
+
+.banner .body { flex: 1; }
+.banner strong { display: block; margin-bottom: 2px; }
+.banner .sub { color: var(--text-muted); font-size: 12px; }
+
+/* 状态切换角色：只有演示时出现 */
+.demo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 2px 2px var(--space-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.demo button {
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.demo button:hover { background: var(--surface-sunken); color: var(--text); }
+
+.demo button[aria-pressed="true"] { background: var(--surface-sunken); color: var(--text); font-weight: 600; }
+
+/* ============ 无障碍与动效偏好 ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: 280px minmax(0, 1fr); }
+  .column-right { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">工</span>
+    工单工作台
+    <span class="sub">客服一线</span>
+  </div>
+
+  <div class="search">
+    <span class="hint" aria-hidden="true">/</span>
+    <label class="sr-only" for="q">搜索工单</label>
+    <input id="q" type="search" placeholder="搜索工单号、客户、关键词" autocomplete="off">
+  </div>
+
+  <span class="spacer"></span>
+
+  <div class="demo" role="group" aria-label="状态演示">
+    <span>状态</span>
+    <button type="button" data-demo="normal" aria-pressed="true">正常</button>
+    <button type="button" data-demo="loading" aria-pressed="false">加载</button>
+    <button type="button" data-demo="empty" aria-pressed="false">空</button>
+    <button type="button" data-demo="error" aria-pressed="false">失败</button>
+  </div>
+
+  <div class="toolbar" role="group" aria-label="主题">
+    <button type="button" id="themeBtn" aria-pressed="false">暗色</button>
+  </div>
+
+  <div class="me">
+    <span class="avatar" aria-hidden="true">林</span>
+    <span class="name">林雪</span>
+  </div>
+</header>
+
+<main class="workspace">
+
+  <!-- 队列 -->
+  <aside class="column" aria-label="工单队列">
+    <div class="col-head">
+      <span class="col-title">待处理</span>
+      <span class="col-count num" id="count">—</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="队列筛选">
+      <button type="button" role="tab" aria-selected="true" data-filter="mine">我的</button>
+      <button type="button" role="tab" aria-selected="false" data-filter="overdue">已超时</button>
+      <button type="button" role="tab" aria-selected="false" data-filter="all">全部</button>
+    </div>
+    <div class="scroll" id="queueScroll">
+      <ul class="queue" id="queue" aria-label="工单列表"></ul>
+    </div>
+  </aside>
+
+  <!-- 详情 -->
+  <section class="column" aria-label="工单详情">
+    <div class="scroll" id="detailScroll">
+      <div id="detail"></div>
+    </div>
+    <div class="composer" id="composer"></div>
+  </section>
+
+  <!-- 客户档案 -->
+  <aside class="column column-right" aria-label="客户档案">
+    <div class="col-head">
+      <span class="col-title">客户档案</span>
+    </div>
+    <div class="scroll" id="profile"></div>
+  </aside>
+
+</main>
+
+<script>
+/* ============ 数据 ============ */
+const tickets = [
+  {
+    id: "T-20481",
+    customer: "周敏",
+    company: "杭州合川物流",
+    channel: "在线",
+    priority: "P0",
+    waited: 42,
+    sla: "超时 12 分钟",
+    subject: "批量导出订单，进度 90% 报 500",
+    tags: ["导出", "已复现"],
+    unread: 2,
+    mine: true,
+    quote: "8 月的订单要导出给财务做对账，一共 1.2 万条。点了导出以后进度条走到 90% 左右就跳出来一个错误页，提示 500，重试三次都一样。能不能今天就给我，财务那边等着结账。",
+    facts: [
+      ["影响范围", "8 月全量订单，约 12000 条"],
+      ["复现条件", "时间跨度 > 30 天且勾选「含明细」"],
+      ["尝试过", "换浏览器、清除缓存、分两次导出均失败"],
+      ["客户等级", "KA，年框合同，SLA 4 小时"]
+    ],
+    timeline: [
+      ["09:58", "系统", "客户提交工单，自动分配至一线"],
+      ["10:02", "林雪", "已回复，请客户提供错误页截图"],
+      ["10:14", "周敏", "补充截图，并说明财务今日必须完成对账"],
+      ["10:21", "陈默", "内部备注：导出任务超时阈值 300s，大跨度查询会触发网关超时"]
+    ]
+  },
+  {
+    id: "T-20478",
+    customer: "黄立志",
+    company: "苏州明泰电子",
+    channel: "电话",
+    priority: "P1",
+    waited: 18,
+    sla: "",
+    subject: "子账号看不到新分配的仓库权限",
+    tags: ["权限"],
+    unread: 0,
+    mine: true,
+    quote: "上午给三个仓管开了子账号，后台显示已授权，但他们登录进去仓库列表还是空的。我这边用主账号看是正常的。下午要发货，麻烦快一点。",
+    facts: [
+      ["影响范围", "3 个子账号，涉及 2 个仓库"],
+      ["复现条件", "子账号首次登录，权限缓存未刷新"],
+      ["尝试过", "主账号重新授权一次，无效"],
+      ["客户等级", "标准客户，SLA 8 小时"]
+    ],
+    timeline: [
+      ["10:31", "系统", "客户提交工单"],
+      ["10:36", "林雪", "已确认问题，正在核对权限同步任务"],
+      ["10:44", "林雪", "内部备注：疑似权限缓存 TTL 未随授权变更失效"]
+    ]
+  },
+  {
+    id: "T-20475",
+    customer: "吴倩",
+    company: "成都锦里食品",
+    channel: "在线",
+    priority: "P2",
+    waited: 6,
+    sla: "",
+    subject: "希望批量导入支持自定义字段",
+    tags: ["需求"],
+    unread: 1,
+    mine: true,
+    quote: "我们有一批商品要带保质期和产地两个字段，现在导入模板里没有这两列，只能一个个手工改。如果有自定义字段会省很多时间。",
+    facts: [
+      ["影响范围", "单个客户，每月约 400 条商品"],
+      ["性质", "功能需求，非故障"],
+      ["尝试过", "使用备注字段临时替代，报表无法统计"],
+      ["客户等级", "成长客户，SLA 24 小时"]
+    ],
+    timeline: [
+      ["10:52", "系统", "客户提交工单"],
+      ["10:55", "林雪", "已回复，说明会转产品评估"]
+    ]
+  },
+  {
+    id: "T-20469",
+    customer: "郑凯",
+    company: "广州南沙港务",
+    channel: "在线",
+    priority: "P1",
+    waited: 63,
+    sla: "超时 33 分钟",
+    subject: "对账单金额与后台差 0.02 元",
+    tags: ["金额", "待确认"],
+    unread: 3,
+    mine: true,
+    quote: "9 月对账单总额是 128,430.55，后台订单汇总出来是 128,430.53，差了两分钱。财务说这种差异过不了审，必须查清是哪一单的问题。",
+    facts: [
+      ["影响范围", "9 月全量对账，1 笔差异"],
+      ["怀疑原因", "单价四舍五入与汇总口径不一致"],
+      ["尝试过", "逐单对比前 200 条，暂未定位"],
+      ["客户等级", "KA，年框合同，SLA 4 小时"]
+    ],
+    timeline: [
+      ["09:12", "系统", "客户提交工单"],
+      ["09:20", "林雪", "已请客户提供对账单文件"],
+      ["09:48", "郑凯", "上传对账单，追加询问是否需要重开发票"],
+      ["09:55", "陈默", "内部备注：疑似结算单价保留 4 位、展示保留 2 位导致"]
+    ]
+  },
+  {
+    id: "T-20462",
+    customer: "孙雅",
+    company: "宁波海途贸易",
+    channel: "在线",
+    priority: "P2",
+    waited: 9,
+    sla: "",
+    subject: "发票抬头填错，能否重开",
+    tags: ["财务"],
+    unread: 0,
+    mine: false,
+    quote: "上个月的发票抬头少了「有限公司」四个字，税号是对的。这种能直接重开吗，还是需要走红冲？",
+    facts: [
+      ["影响范围", "1 张发票，金额 3,280.00"],
+      ["性质", "流程咨询"],
+      ["尝试过", "—"],
+      ["客户等级", "标准客户，SLA 24 小时"]
+    ],
+    timeline: [
+      ["10:48", "系统", "客户提交工单"],
+      ["10:50", "王铮", "已接手，等待财务确认红冲流程"]
+    ]
+  },
+  {
+    id: "T-20455",
+    customer: "李鹏",
+    company: "青岛远洋冷链",
+    channel: "电话",
+    priority: "P2",
+    waited: 27,
+    sla: "",
+    subject: "移动端扫码入库偶尔无响应",
+    tags: ["移动端", "偶发"],
+    unread: 0,
+    mine: false,
+    quote: "仓库里用手机扫码入库，大概十几次会有一次点了没反应，要退出重进才行。仓库信号不太好，不确定是不是网络问题。",
+    facts: [
+      ["影响范围", "2 个仓库，安卓手持机"],
+      ["复现条件", "偶发，约 1/15 概率"],
+      ["尝试过", "更换设备仍出现"],
+      ["客户等级", "标准客户，SLA 24 小时"]
+    ],
+    timeline: [
+      ["10:20", "系统", "客户提交工单"],
+      ["10:26", "王铮", "已记录，请求客户提供设备型号与发生时间"]
+    ]
+  }
+];
+
+const profileData = {
+  "杭州合川物流": {
+    fields: [
+      ["联系人", "周敏 · 财务主管"],
+      ["等级", "KA · 年框合同"],
+      ["合作", "2022-04 起 · 3 年"],
+      ["近 30 天", "7 单 · 1 超时"],
+      ["健康度", "关注：导出失败连续 2 次"]
+    ],
+    recent: [
+      ["T-20481", "批量导出订单报 500", "今天 09:58"],
+      ["T-20103", "对账单下载格式异常", "11-24 15:20"],
+      ["T-19877", "子账号权限申请", "11-18 09:41"]
+    ]
+  },
+  "苏州明泰电子": {
+    fields: [
+      ["联系人", "黄立志 · 仓储经理"],
+      ["等级", "标准客户"],
+      ["合作", "2024-09 起 · 1 年"],
+      ["近 30 天", "3 单 · 0 超时"],
+      ["健康度", "正常"]
+    ],
+    recent: [
+      ["T-20478", "子账号看不到仓库权限", "今天 10:31"],
+      ["T-20311", "拣货单打印错位", "11-26 14:02"]
+    ]
+  },
+  "成都锦里食品": {
+    fields: [
+      ["联系人", "吴倩 · 运营"],
+      ["等级", "成长客户"],
+      ["合作", "2025-06 起 · 半年"],
+      ["近 30 天", "5 单 · 0 超时"],
+      ["健康度", "正常"]
+    ],
+    recent: [
+      ["T-20475", "批量导入希望支持自定义字段", "今天 10:52"],
+      ["T-20388", "库存预警邮件未收到", "11-27 11:15"]
+    ]
+  },
+  "广州南沙港务": {
+    fields: [
+      ["联系人", "郑凯 · 结算负责人"],
+      ["等级", "KA · 年框合同"],
+      ["合作", "2021-11 起 · 4 年"],
+      ["近 30 天", "9 单 · 2 超时"],
+      ["健康度", "风险：对账差异待定位"]
+    ],
+    recent: [
+      ["T-20469", "对账单金额差 0.02 元", "今天 09:12"],
+      ["T-20266", "结算单导出缺少签章", "11-25 16:30"],
+      ["T-20011", "发票红冲申请", "11-20 10:08"]
+    ]
+  },
+  "宁波海途贸易": {
+    fields: [
+      ["联系人", "孙雅 · 出纳"],
+      ["等级", "标准客户"],
+      ["合作", "2023-02 起 · 2 年 9 个月"],
+      ["近 30 天", "2 单 · 0 超时"],
+      ["健康度", "正常"]
+    ],
+    recent: [
+      ["T-20462", "发票抬头填错，能否重开", "今天 10:48"],
+      ["T-20240", "付款方式变更", "11-25 09:33"]
+    ]
+  },
+  "青岛远洋冷链": {
+    fields: [
+      ["联系人", "李鹏 · 现场主管"],
+      ["等级", "标准客户"],
+      ["合作", "2023-08 起 · 2 年 3 个月"],
+      ["近 30 天", "4 单 · 1 超时"],
+      ["健康度", "关注：移动端偶发无响应"]
+    ],
+    recent: [
+      ["T-20455", "移动端扫码入库无响应", "今天 10:20"],
+      ["T-20298", "冷链温控数据缺失", "11-26 08:50"]
+    ]
+  }
+};
+
+const quickReplies = [
+  "已收到，正在排查",
+  "请提供一下工单号",
+  "预计 2 小时内回复",
+  "已转产品评估",
+  "已为您重新开票"
+];
+
+/* ============ 状态 ============ */
+const state = {
+  filter: "mine",
+  keyword: "",
+  selectedId: "T-20481",
+  demo: "normal",
+  theme: "light",
+  sending: false,
+  replied: new Set()
+};
+
+/* ============ 工具 ============ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const el = (tag, props = {}, children = []) => {
+  const node = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => {
+    if (k === "text") node.textContent = v;
+    else if (k === "class") node.className = v;
+    else if (k.startsWith("on")) node.addEventListener(k.slice(2).toLowerCase(), v);
+    else node.setAttribute(k, v);
+  });
+  children.forEach((c) => c && node.appendChild(c));
+  return node;
+};
+
+function visibleTickets() {
+  if (state.demo === "empty") return [];
+  const kw = state.keyword.trim().toLowerCase();
+  return tickets.filter((t) => {
+    if (state.filter === "mine" && !t.mine) return false;
+    if (state.filter === "overdue" && !t.sla) return false;
+    if (!kw) return true;
+    return (
+      t.id.toLowerCase().includes(kw) ||
+      t.customer.toLowerCase().includes(kw) ||
+      t.company.toLowerCase().includes(kw) ||
+      t.subject.toLowerCase().includes(kw)
+    );
+  });
+}
+
+function current() {
+  if (state.demo === "empty") return null;
+  return tickets.find((t) => t.id === state.selectedId) || visibleTickets()[0] || null;
+}
+
+/* ============ 渲染：队列 ============ */
+function renderQueue() {
+  const list = $("#queue");
+  const scroll = $("#queueScroll");
+  list.innerHTML = "";
+
+  const countEl = $("#count");
+  const list1 = visibleTickets();
+
+  if (state.demo === "loading") {
+    countEl.textContent = "—";
+    for (let i = 0; i < 6; i += 1) {
+      const row = el("div", { class: "skeleton-row" });
+      row.append(
+        el("div", { class: "sk w70" }),
+        el("div", { class: "sk w45" })
+      );
+      list.appendChild(el("li", {}, [row]));
+    }
+    return;
+  }
+
+  if (state.demo === "error") {
+    countEl.textContent = "—";
+    const box = el("div", { class: "state" }, [
+      el("div", { class: "icon", text: "!" }),
+      el("h3", { text: "队列加载失败" }),
+      el("p", { text: "与网关的连接超时，最近一次成功同步是 3 分钟前。" }),
+      el("button", { class: "btn", type: "button", onclick: () => setDemo("normal") }, [
+        document.createTextNode("重试")
+      ])
+    ]);
+    list.appendChild(el("li", {}, [box]));
+    return;
+  }
+
+  countEl.textContent = `${list1.length} 单`;
+
+  if (list1.length === 0) {
+    const empty = el("div", { class: "state" }, [
+      el("div", { class: "icon", text: "✓" }),
+      el("h3", { text: state.keyword ? "没有匹配的工单" : "队列已清空" }),
+      el("p", {
+        text: state.keyword
+          ? "换个关键词，或切到「全部」查看其他同事名下的工单。"
+          : "手上没有待处理工单。可以去「全部」接单，或处理回收站里的超时工单。"
+      }),
+      el("button", {
+        class: "btn",
+        type: "button",
+        onclick: () => {
+          if (state.keyword) {
+            $("#q").value = "";
+            state.keyword = "";
+            renderAll();
+          } else {
+            setDemo("normal");
+            setFilter("all");
+          }
+        }
+      }, [document.createTextNode(state.keyword ? "清除搜索" : "查看全部工单")])
+    ]);
+    list.appendChild(el("li", {}, [empty]));
+    return;
+  }
+
+  list1.forEach((t) => {
+    const selected = t.id === state.selectedId;
+    const btn = el("button", {
+      class: "ticket-row",
+      type: "button",
+      "aria-current": String(selected),
+      "data-id": t.id,
+      onclick: () => select(t.id)
+    });
+
+    btn.append(
+      el("span", { class: "row-subject", text: t.subject }),
+      el("span", { class: "row-time", text: `${t.waited} 分` })
+    );
+
+    const meta = el("span", { class: "row-meta" });
+    meta.append(el("span", { class: "tag tag-" + t.priority.toLowerCase(), text: t.priority }));
+    meta.append(el("span", { class: "who", text: `${t.customer} · ${t.company}` }));
+    if (t.unread > 0) {
+      meta.append(el("span", { class: "unread", text: String(t.unread), "aria-label": `${t.unread} 条未读` }));
+    }
+    btn.append(meta, el("span"));
+
+    list.appendChild(el("li", {}, [btn]));
+  });
+
+  if (scroll) scroll.scrollTop = 0;
+}
+
+/* ============ 渲染：详情 ============ */
+function renderDetail() {
+  const host = $("#detail");
+  const composer = $("#composer");
+  host.innerHTML = "";
+  composer.innerHTML = "";
+
+  if (state.demo === "loading") {
+    host.appendChild(
+      el("div", { class: "state" }, [
+        el("div", { class: "icon", text: "··" }),
+        el("h3", { text: "正在载入工单" }),
+        el("p", { text: "首次进入会同时拉取客户档案与历史工单，通常 1 秒内完成。" })
+      ])
+    );
+    composer.hidden = true;
+    return;
+  }
+
+  const t = current();
+
+  if (state.demo === "error") {
+    const banner = el("div", { class: "banner", role: "alert" }, [
+      el("div", { class: "body" }, [
+        el("strong", { text: "工单详情加载失败" }),
+        el("span", { class: "sub", text: "traceId 7f3a-9c21 · 上游服务返回 503，已自动重试 1 次" })
+      ]),
+      el("button", { class: "btn", type: "button", onclick: () => setDemo("normal") }, [
+        document.createTextNode("重新加载")
+      ])
+    ]);
+    host.appendChild(banner);
+    composer.hidden = true;
+    return;
+  }
+
+  composer.hidden = false;
+
+  if (!t) {
+    host.appendChild(
+      el("div", { class: "state" }, [
+        el("div", { class: "icon", text: "—" }),
+        el("h3", { text: "未选择工单" }),
+        el("p", { text: "在左侧队列里选一单，或按 J / K 上下切换。" })
+      ])
+    );
+    composer.innerHTML = '<div class="state"><p>选中工单后才能回复。</p></div>';
+    return;
+  }
+
+  /* 头部：标题 + 元信息 */
+  const head = el("div", { class: "ticket-head" });
+  head.appendChild(el("h1", { text: t.subject }));
+
+  const meta = el("div", { class: "meta-line" });
+  meta.append(
+    el("span", { class: "num", text: t.id }),
+    el("span", { class: "sep", text: "·", "aria-hidden": "true" }),
+    el("span", { text: `${t.customer} · ${t.company}` }),
+    el("span", { class: "sep", text: "·", "aria-hidden": "true" }),
+    el("span", { text: `${t.channel}工单` }),
+    el("span", { class: "sep", text: "·", "aria-hidden": "true" }),
+    el("span", { class: "num", text: `已等待 ${t.waited} 分钟` })
+  );
+  if (t.sla) {
+    meta.append(
+      el("span", { class: "sep", text: "·", "aria-hidden": "true" }),
+      el("span", { class: "sla", text: t.sla })
+    );
+  }
+  head.appendChild(meta);
+  host.appendChild(head);
+
+  /* 正文 */
+  const body = el("div", { class: "detail-body" });
+
+  const b1 = el("section", { class: "block" });
+  b1.appendChild(el("h2", { class: "block-label", text: "客户原话" }));
+  const q = el("blockquote", { class: "quote", text: t.quote });
+  q.appendChild(el("span", { class: "stamp", text: `记录于 ${t.timeline[0][0]}，原文未编辑` }));
+  b1.appendChild(q);
+  body.appendChild(b1);
+
+  const b2 = el("section", { class: "block" });
+  b2.appendChild(el("h2", { class: "block-label", text: "关键信息" }));
+  const dl = el("dl", { class: "facts" });
+  t.facts.forEach(([k, v]) => {
+    dl.append(el("dt", { text: k }), el("dd", { text: v }));
+  });
+  b2.appendChild(dl);
+  body.appendChild(b2);
+
+  const b3 = el("section", { class: "block" });
+  b3.appendChild(el("h2", { class: "block-label", text: "处理记录" }));
+  const ul = el("ol", { class: "timeline" });
+  t.timeline.forEach(([time, who, text], i) => {
+    const li = el("li", { class: i === t.timeline.length - 1 ? "is-now" : "" });
+    const h = el("div", { class: "tl-head" });
+    h.append(el("span", { class: "num", text: time }), el("b", { text: who }));
+    li.append(h, el("p", { class: "tl-text", text }));
+    ul.appendChild(li);
+  });
+  if (state.replied.has(t.id)) {
+    const li = el("li", { class: "is-now" });
+    const h = el("div", { class: "tl-head" });
+    h.append(el("span", { class: "num", text: "刚刚" }), el("b", { text: "林雪" }));
+    li.append(h, el("p", { class: "tl-text", text: "已发送回复给客户。" }));
+    ul.appendChild(li);
+  }
+  b3.appendChild(ul);
+  body.appendChild(b3);
+
+  host.appendChild(body);
+
+  renderComposer(t);
+}
+
+/* ============ 渲染：回复区 ============ */
+function renderComposer(t) {
+  const box = $("#composer");
+  box.innerHTML = "";
+
+  const quick = el("div", { class: "quick", role: "group", "aria-label": "快捷回复" });
+  quickReplies.forEach((r) => {
+    quick.appendChild(
+      el("button", {
+        type: "button",
+        text: r,
+        onclick: () => {
+          const ta = $("#reply");
+          ta.value = ta.value ? `${ta.value}\n${r}` : r;
+          ta.focus();
+        }
+      })
+    );
+  });
+
+  const wrap = el("div", { class: "composer-box" });
+  const ta = el("textarea", {
+    id: "reply",
+    placeholder: `回复 ${t.customer}…`,
+    "aria-label": "回复内容"
+  });
+
+  const foot = el("div", { class: "composer-foot" });
+  const hint = el("span", { class: "foot-hint" });
+  hint.append(
+    document.createTextNode("按 "),
+    el("kbd", { class: "kbd", text: "Ctrl" }),
+    document.createTextNode(" + "),
+    el("kbd", { class: "kbd", text: "Enter" }),
+    document.createTextNode(" 发送，Enter 换行")
+  );
+  foot.appendChild(hint);
+  foot.appendChild(el("span", { class: "spacer" }));
+
+  const escalate = el("button", { class: "btn", type: "button", text: "升级二线" });
+  const send = el("button", { class: "btn btn-primary", type: "button", id: "send", text: "发送回复" });
+
+  send.addEventListener("click", () => sendReply(t, ta, send));
+  escalate.addEventListener("click", () => {
+    escalate.disabled = true;
+    escalate.textContent = "已升级至二线";
+  });
+
+  foot.append(escalate, send);
+  wrap.append(ta, foot);
+  box.append(quick, wrap);
+
+  ta.addEventListener("input", () => {
+    ta.style.height = "auto";
+    ta.style.height = `${Math.min(ta.scrollHeight, 200)}px`;
+  });
+}
+
+async function sendReply(t, ta, btn) {
+  if (state.sending) return;
+  if (!ta.value.trim()) {
+    ta.focus();
+    return;
+  }
+  state.sending = true;
+  btn.disabled = true;
+  btn.textContent = "发送中…";
+
+  await new Promise((r) => setTimeout(r, 600));
+
+  state.sending = false;
+  state.replied.add(t.id);
+  ta.value = "";
+  ta.style.height = "auto";
+  btn.disabled = false;
+  btn.textContent = "发送回复";
+  renderDetail();
+  const box = $("#reply");
+  if (box) box.focus();
+}
+
+/* ============ 渲染：客户档案 ============ */
+function renderProfile() {
+  const host = $("#profile");
+  host.innerHTML = "";
+
+  if (state.demo === "loading" || state.demo === "error") {
+    host.appendChild(
+      el("div", { class: "state" }, [
+        el("p", { text: "档案随工单一起加载" })
+      ])
+    );
+    return;
+  }
+
+  const t = current();
+  if (!t) {
+    host.appendChild(el("div", { class: "state" }, [el("p", { text: "未选择工单" })]));
+    return;
+  }
+
+  const data = profileData[t.company];
+  if (!data) {
+    host.appendChild(el("div", { class: "state" }, [el("p", { text: "无档案数据" })]));
+    return;
+  }
+
+  const p1 = el("div", { class: "panel" });
+  p1.appendChild(el("h2", { class: "block-label", text: t.company }));
+  const dl = el("dl", { class: "facts", style: "grid-template-columns: 76px minmax(0,1fr)" });
+  data.fields.forEach(([k, v]) => dl.append(el("dt", { text: k }), el("dd", { text: v })));
+  p1.appendChild(dl);
+  host.appendChild(p1);
+
+  const p2 = el("div", { class: "panel" });
+  p2.appendChild(el("h2", { class: "block-label", text: "最近工单" }));
+  const ul = el("ul", { class: "link-list" });
+  data.recent.forEach(([id, title, when]) => {
+    const a = el("a", { href: "#", text: `${id}　${title}` });
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target = tickets.find((x) => x.id === id);
+      if (target) {
+        state.filter = "all";
+        syncTabs();
+        select(id);
+      }
+    });
+    const li = el("li");
+    li.append(a, el("span", { class: "when", text: when }));
+    ul.appendChild(li);
+  });
+  p2.appendChild(ul);
+
+  const p3 = el("div", { class: "panel" });
+  const fold = el("details", { class: "fold" });
+  fold.appendChild(el("summary", { text: "相关订单（3 笔）" }));
+  const fb = el("div", { class: "fold-body" });
+  const orders = el("ul", { class: "link-list" });
+  ["SO-20261128-0412", "SO-20261130-1180", "SO-20261201-0037"].forEach((no) => {
+    const li = el("li");
+    li.append(el("a", { href: "#", text: no }));
+    orders.appendChild(li);
+  });
+  fb.appendChild(orders);
+  fold.appendChild(fb);
+  p3.appendChild(fold);
+  host.appendChild(p3);
+}
+
+/* ============ 交互 ============ */
+function select(id) {
+  state.selectedId = id;
+  renderQueue();
+  renderDetail();
+  renderProfile();
+}
+
+function setFilter(f) {
+  state.filter = f;
+  syncTabs();
+  const list = visibleTickets();
+  if (list.length && !list.some((t) => t.id === state.selectedId)) {
+    state.selectedId = list[0].id;
+  }
+  renderQueue();
+  renderDetail();
+  renderProfile();
+}
+
+function syncTabs() {
+  document.querySelectorAll("[data-filter]").forEach((b) => {
+    b.setAttribute("aria-selected", String(b.dataset.filter === state.filter));
+  });
+}
+
+function setDemo(kind) {
+  state.demo = kind;
+  document.querySelectorAll("[data-demo]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.demo === kind));
+  });
+  renderQueue();
+  renderDetail();
+  renderProfile();
+}
+
+function renderAll() {
+  renderQueue();
+  renderDetail();
+  renderProfile();
+}
+
+/* 搜索 */
+$("#q").addEventListener("input", (e) => {
+  state.keyword = e.target.value;
+  const list = visibleTickets();
+  if (list.length && !list.some((t) => t.id === state.selectedId)) {
+    state.selectedId = list[0].id;
+  }
+  renderQueue();
+  renderDetail();
+  renderProfile();
+});
+
+/* 筛选 tab */
+document.querySelectorAll("[data-filter]").forEach((b) => {
+  b.addEventListener("click", () => setFilter(b.dataset.filter));
+});
+
+/* 演示状态 */
+document.querySelectorAll("[data-demo]").forEach((b) => {
+  b.addEventListener("click", () => setDemo(b.dataset.demo));
+});
+
+/* 主题 */
+$("#themeBtn").addEventListener("click", () => {
+  state.theme = state.theme === "light" ? "dark" : "light";
+  document.documentElement.dataset.theme = state.theme;
+  const btn = $("#themeBtn");
+  btn.setAttribute("aria-pressed", String(state.theme === "dark"));
+  btn.textContent = state.theme === "dark" ? "亮色" : "暗色";
+});
+
+/* 键盘：J/K 切换、斜杠搜索、Ctrl+Enter 发送、Esc 失焦 */
+document.addEventListener("keydown", (e) => {
+  const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+
+  if (e.key === "/" && !typing) {
+    e.preventDefault();
+    $("#q").focus();
+    return;
+  }
+
+  if ((e.key === "Enter") && (e.ctrlKey || e.metaKey) && document.activeElement.id === "reply") {
+    e.preventDefault();
+    const t = current();
+    const btn = $("#send");
+    if (t && btn) sendReply(t, $("#reply"), btn);
+    return;
+  }
+
+  if (e.key === "Escape" && typing) {
+    document.activeElement.blur();
+    return;
+  }
+
+  if (typing) return;
+  if (e.key !== "j" && e.key !== "k") return;
+
+  const list = visibleTickets();
+  if (!list.length) return;
+  const idx = list.findIndex((t) => t.id === state.selectedId);
+  const next = e.key === "j"
+    ? list[Math.min(idx + 1, list.length - 1)]
+    : list[Math.max(idx - 1, 0)];
+  if (next) {
+    e.preventDefault();
+    select(next.id);
+    const row = document.querySelector(`[data-id="${next.id}"]`);
+    if (row) row.focus();
+  }
+});
+
+/* 首屏：先骨架，再出数据 */
+setDemo("loading");
+setTimeout(() => {
+  setDemo("normal");
+  const first = $("[data-id]");
+  if (first) first.focus({ preventScroll: true });
+}, 700);
+</script>
+</body>
+</html>

@@ -30,21 +30,23 @@ skills/
 │       └── alibaba-manual-map.md           # 与《Java 开发手册》嵩山版对照
 └── frontend-standards/
     ├── SKILL.md                            # 技能入口：适用范围、硬规则、工作流程
-    └── references/
-        ├── architecture.md                 # 目录分层、路由与权限、布局、模块边界
-        ├── tech-stack.md                   # 版本矩阵、依赖治理、vite 配置、环境变量
-        ├── vue-coding.md                   # 组件写法、props/emits、响应式、生命周期
-        ├── typescript.md                   # 类型设计、泛型、类型收窄、禁用 any
-        ├── state-and-data.md               # Pinia、请求层、错误处理、三态、表单
-        ├── api-contract.md                 # 接口契约承接侧：路径、分页、错误码、幂等
-        ├── ui-and-styles.md                # 样式分层、设计令牌、组件库定制、可访问性
-        ├── ui-design.md                    # 视觉方向、设计上下文、24 命令、反 AI 味评审
-        ├── quality-tooling.md              # ESLint/Prettier/Stylelint、husky、CI
-        ├── testing.md                      # 单元测试、组件测试、MSW、Playwright
-        ├── performance.md                  # 首屏、分包、长列表、渲染优化、监控
-        ├── security.md                     # XSS、token 存储、权限边界、依赖安全
-        ├── review-checklist.md             # 提交前自检与代码评审清单
-        └── example-feature.md              # 订单列表页完整垂直切片（可照抄）
+    ├── references/
+    │   ├── architecture.md                 # 目录分层、路由与权限、布局、模块边界
+    │   ├── tech-stack.md                   # 版本矩阵、依赖治理、vite 配置、环境变量
+    │   ├── vue-coding.md                   # 组件写法、props/emits、响应式、生命周期
+    │   ├── typescript.md                   # 类型设计、泛型、类型收窄、禁用 any
+    │   ├── state-and-data.md               # Pinia、请求层、错误处理、三态、表单
+    │   ├── api-contract.md                 # 接口契约承接侧：路径、分页、错误码、幂等
+    │   ├── ui-and-styles.md                # 样式分层、设计令牌、组件库定制、可访问性
+    │   ├── ui-design.md                    # 视觉方向、设计上下文、24 命令、反 AI 味评审
+    │   ├── quality-tooling.md              # ESLint/Prettier/Stylelint、husky、CI
+    │   ├── testing.md                      # 单元测试、组件测试、MSW、Playwright
+    │   ├── performance.md                  # 首屏、分包、长列表、渲染优化、监控
+    │   ├── security.md                     # XSS、token 存储、权限边界、依赖安全
+    │   ├── review-checklist.md             # 提交前自检与代码评审清单
+    │   └── example-feature.md              # 订单列表页完整垂直切片（可照抄）
+    └── examples/
+        └── ui-workbench.html               # 工单工作台单文件演示页，可双击打开对照
 ```
 
 两个技能采用同一套分层：`SKILL.md` 只放**必须常驻上下文**的内容（适用范围、硬规则、决策速查、工作流程），细节全部沉到 `references/`，由 AI 按任务类型按需读取，避免每次对话都吞掉几千行。
